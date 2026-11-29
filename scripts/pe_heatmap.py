@@ -16,7 +16,7 @@ import numpy as np
 
 m, k, n = 16, 6, 5  # must match PeHeatmapSpec
 vcd = sys.argv[1] if len(sys.argv) > 1 else "test_run_dir/pe_heatmap/TpuCore.vcd"
-png = sys.argv[2] if len(sys.argv) > 2 else "figures/pe_heatmap.png"
+png = sys.argv[2] if len(sys.argv) > 2 else "docs/figures/pe_heatmap.png"
 
 # Signals of interest: array.io_aIn_valid and pes_i_j.wEff.
 ids, scope = {}, []

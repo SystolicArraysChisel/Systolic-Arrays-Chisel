@@ -29,7 +29,9 @@ More detail: [architecture](docs/architecture.md),
 
 ## Quick start: the app
 
-Download from the [releases](../../releases):
+Download from the latest of our [releases](../../releases). The older
+`v1.0.0-beta` is our MVP: a 4x4 bitstream only, without the app. The latest
+release has:
 
 - the app: `tpu_app-windows-x64.zip` (unzip it and run `tpu_app.exe`) or
   `tpu_app-linux-x86_64.AppImage` (make it executable and run it);
@@ -189,13 +191,13 @@ power figures are Vivado's estimates.
 
 | Array | PEs (DSP) | LUTs | Cycles | GMAC/s (peak) | Of peak | Power | GMAC/s per W |
 |---|---|---|---|---|---|---|---|
-| 2x2 | 4 | 1,220 | 8,835 | 0.37 (0.4) | 92.7 % | 0.118 W | 3.1 |
-| 4x4 | 16 | 1,880 | 2,405 | 1.36 (1.6) | 85.2 % | 0.150 W | 9.1 |
-| 8x8 | 64 | 3,326 | 729 | 4.49 (6.4) | 70.2 % | 0.235 W | 19.1 |
+| 2x2 | 4 | 1,242 | 8,835 | 0.37 (0.4) | 92.7 % | 0.117 W | 3.2 |
+| 4x4 | 16 | 1,903 | 2,405 | 1.36 (1.6) | 85.2 % | 0.149 W | 9.1 |
+| 8x8 | 64 | 3,343 | 729 | 4.49 (6.4) | 70.2 % | 0.249 W | 18.0 |
 
 Our design scales. The 8x8 array is 12× faster than the 2x2 for 2.7× the LUTs,
 because each PE is one DSP slice and the logic around the array grows slowly.
-It also does 6× more work per joule.
+It also does almost 6× more work per joule.
 
 ![PE utilization vs matrix size on the board](docs/figures/board_utilization.png)
 
@@ -235,9 +237,9 @@ After place and route:
 
 | Array | LUTs | FFs | Block RAM tiles | DSPs | WNS / WHS | Fmax (est.) | Power (dynamic + static) |
 |---|---|---|---|---|---|---|---|
-| 2x2 | 1,220 (1.9 %) | 1,373 (1.1 %) | 7 (5.2 %) | 4 (1.7 %) | +0.315 / +0.046 ns | 103 MHz | 0.118 W (0.020 + 0.098) |
-| 4x4 | 1,880 (3.0 %) | 2,029 (1.6 %) | 10 (7.4 %) | 16 (6.7 %) | +0.442 / +0.041 ns | 105 MHz | 0.150 W (0.052 + 0.098) |
-| 8x8 | 3,326 (5.2 %) | 3,879 (3.1 %) | 16 (11.9 %) | 64 (26.7 %) | +0.360 / +0.037 ns | 104 MHz | 0.235 W (0.136 + 0.099) |
+| 2x2 | 1,242 (2.0 %) | 1,373 (1.1 %) | 7 (5.2 %) | 4 (1.7 %) | +0.537 / +0.037 ns | 106 MHz | 0.117 W (0.019 + 0.098) |
+| 4x4 | 1,903 (3.0 %) | 2,029 (1.6 %) | 10 (7.4 %) | 16 (6.7 %) | +0.604 / +0.061 ns | 106 MHz | 0.149 W (0.051 + 0.098) |
+| 8x8 | 3,343 (5.3 %) | 3,879 (3.1 %) | 16 (11.9 %) | 64 (26.7 %) | +0.300 / +0.035 ns | 103 MHz | 0.249 W (0.150 + 0.099) |
 
 Percentages are of the XC7A100T (63,400 LUTs, 126,800 FFs, 135 block RAM
 tiles, 240 DSPs). Fmax is estimated from the slack as 1 / (10 ns − WNS). The
@@ -252,13 +254,15 @@ Where the resources go, per block after synthesis:
 | Accumulators | 1,259 | 808 | 2,400 | 1,459 | accumulator and bias memories (4 + 4 / 8 + 8 RAMB18) |
 | UnifiedBuffer | 38 | 16 | 82 | 16 | input memory (4 / 8 RAMB18), result memory (4 RAMB36 / 8 RAMB18) |
 | SystolicArray | 160 | 445 | 688 | 1,653 | 16 / 64 DSP slices, one per PE |
-| CommandDecoder | 221 | 321 | 223 | 319 | |
+| CommandDecoder | 241 | 321 | 240 | 319 | |
 | Sequencer | 159 | 266 | 152 | 257 | |
-| DataMover | 100 | 116 | 113 | 118 | |
+| DataMover | 100 | 116 | 112 | 118 | |
 | UART and receive FIFO | 70 | 55 | 65 | 55 | FIFO in LUT RAM |
-| Total | 2,008 | 2,029 | 3,724 | 3,879 | 10 / 16 block RAM tiles, 16 / 64 DSPs |
+| Total | 2,027 | 2,029 | 3,739 | 3,879 | 10 / 16 block RAM tiles, 16 / 64 DSPs |
 
-Place and route then trims the LUTs to 1,880 (4x4) and 3,326 (8x8).
+Place and route then trims the LUTs to 1,903 (4x4) and 3,343 (8x8). The
+decoder's check of the MATMUL sizes ([formal verification](docs/formal-verification.md))
+costs about 20 LUTs.
 
 - PEs: Vivado puts each PE's whole multiply-accumulate into one DSP48E1 slice,
   and below the first row the partial sum arrives through the DSPs' dedicated
@@ -270,9 +274,12 @@ Place and route then trims the LUTs to 1,880 (4x4) and 3,326 (8x8).
   bitstreams the input and accumulator memories are Xilinx XPM macros
   (`SAConfig.xpmMemories`), because Vivado would otherwise infer them as LUT
   RAM; the simulations use `SyncReadMem`.
-- Timing: the critical path is in the accumulators' requantization stage
-  (barrel shift, saturation, ReLU), 8 to 11 logic levels and about 70 %
-  routing. The post-processing, not the PE grid, sets our clock.
+- Timing: on the 2x2 and 4x4 the critical path is in the accumulators'
+  requantization stage (barrel shift, saturation, ReLU), 9 to 11 logic levels
+  and about 70 % routing. On the 8x8 it is the weight-load enable, one register
+  that drives the clock enable of all 512 shadow-weight flip-flops: no logic,
+  95 % routing. The requantization follows at +0.600 ns. The logic around the
+  array, not the PEs' arithmetic, sets our clock.
 - Power is Vivado's vectorless estimate, not a measurement. Static power
   (0.098 W) dominates the small arrays; on the 8x8 the DSPs take half of the
   dynamic power.
@@ -375,7 +382,7 @@ every limit and which ones a parameter change can lift.
 | `src/test/` | Scala tests, the reference model `tpu.ref.RefModel` and shared `ref_vectors.txt` |
 | `host/` | C++ host library, `tpu_app`, tools and tests ([host/README.md](host/README.md)) |
 | `fpga/` | Vivado scripts and pin constraints |
-| `scripts/` | Python: model training, performance plot, PE heatmap |
+| `scripts/` | Python: model training, performance plot, PE heatmap; Vivado report excerpts for `docs/data/` |
 | `docs/` | [Architecture](docs/architecture.md), [formal verification](docs/formal-verification.md), [running your own network](docs/extending.md), [board validation](docs/board-validation.md), [design decisions](docs/design-decisions.md), [making a release](docs/releasing.md) |
 
 ## Use of AI tools

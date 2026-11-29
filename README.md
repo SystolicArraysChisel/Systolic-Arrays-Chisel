@@ -15,10 +15,10 @@ Our accelerator is general, not tied to one network. It computes matrix
 products (int8 inputs, int32 sums) with bias, requantization and (leaky) ReLU,
 and it can keep a layer's output on chip as the input of the next layer. To
 change the network, you only load other weights: we synthesize one bitstream
-once and it runs both of our models, handwritten digits and drawn shapes and
+once and it runs both of our models: handwritten digits, and drawn shapes and
 symbols. You can build larger networks from the same operations.
 
-![tpu_app recognising a drawn star on the accelerator](docs/figures/tpu_app.png)
+![tpu_app recognizing a drawn star on the accelerator](docs/figures/tpu_app.png)
 
 *`tpu_app`, our desktop app for the accelerator: pick a model, draw with the
 mouse, and the network tells you what you drew, here a star. It runs on the TPU
@@ -203,7 +203,8 @@ leaves a large array mostly idle: 4×4×4 keeps only 2.7 % of the 8x8 busy and
 runs slower there than on the 4x4. From 8×8×8 upwards the 8x8 always wins.
 
 Padding costs cycles. We pad k and n to a multiple of the array size, so one
-ragged product (16×6×5) on the 4x4 uses only 480 of its 1,024 PE-cycles:
+ragged product (16×6×5) on the 4x4 does only 480 useful multiply-adds of the
+1,024 PE-cycles its padded tiles take:
 
 ![Active cycles per PE](docs/figures/pe_heatmap.png)
 
@@ -272,7 +273,7 @@ Place and route then trims the LUTs to 1,880 (4x4) and 3,326 (8x8).
   (barrel shift, saturation, ReLU), 8 to 11 logic levels and about 70 %
   routing. The post-processing, not the PE grid, sets our clock.
 - Power is Vivado's vectorless estimate, not a measurement. Static power
-  (0.098 W) dominates the small arrays; on the 8x8 the DSPs take half of the
+  (0.098 to 0.099 W) dominates the small arrays; on the 8x8 the DSPs take half of the
   dynamic power.
 - Latency, from the board's cycle counter: a 4×4×4 product takes 25 cycles
   (250 ns) on the 4x4 and an 8×8×8 product 45 cycles (450 ns) on the 8x8. The
@@ -345,7 +346,7 @@ Compared with a commercial TPU, such as Google's first TPU
 | | Our accelerator (8x8) | Google TPU v1 |
 |---|---|---|
 | Multiply-accumulate units | 64, at 100 MHz | 65,536 (256×256), at 700 MHz |
-| Peak throughput | 6.4 GMAC/s | 92 TOPS (int8) |
+| Peak throughput | 6.4 GMAC/s | 46 TMAC/s (92 TOPS, int8) |
 | On-chip memory | 4 KiB input, 16 KiB result | 24 MiB unified buffer, 4 MiB accumulators |
 | Off-chip memory | none | 8 GiB DDR3 for the weights |
 | Link to the host | UART, about 200 KB/s | PCIe Gen3 x16 |

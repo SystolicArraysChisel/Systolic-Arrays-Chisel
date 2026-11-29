@@ -149,6 +149,16 @@ class CommandDecoder(c: SAConfig, b: BoardConfig) extends Module {
   io.instr.bits.leakShift := mmLeak
   io.instr.bits.biasAddr := field16(Matmul.BiasAddrOffset - 1)(c.biasAddrW - 1, 0)
 
+  /** A size the sequencer cannot tile: zero, or not a multiple of banks (a
+    * power of two, so its low bits must be 0). With such a k or n the
+    * sequencer never sees its last tile and stays busy (see
+    * SequencerFormalSpec). The host checks the same rules (Matmul::check).
+    */
+  def badDim(d: UInt): Bool =
+    if (c.bankBits == 0) d === 0.U else d === 0.U || d(c.bankBits - 1, 0) =/= 0.U
+  val mmBadDims = io.instr.bits.m === 0.U || io.instr.bits.m > c.maxM.U ||
+    badDim(io.instr.bits.k) || badDim(io.instr.bits.n)
+
   switch(state) {
     is(DecoderState.sOpcode) {
       io.rx.ready := true.B
@@ -233,7 +243,7 @@ class CommandDecoder(c: SAConfig, b: BoardConfig) extends Module {
         is(Op.Matmul.U) {
           when(
             mmShift >= c.accWidth.U || mmFlags(7, Matmul.usedFlagBits) =/= 0.U ||
-              (!mmFlags(Matmul.ReluBit) && mmLeak =/= 0.U)
+              (!mmFlags(Matmul.ReluBit) && mmLeak =/= 0.U) || mmBadDims
           ) {
             errEvent := true.B
           }.otherwise {

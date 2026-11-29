@@ -73,15 +73,27 @@ class RefVectorsSpec extends AnyFlatSpec with ChiselScalatestTester {
 
   // The vectors use random sizes the real Sequencer cannot run, so the
   // decoder is tested alone, with instr always ready.
+  private def validDims(m: Int, k: Int, n: Int): (Int, Int, Int) =
+    (1 + m % c.maxM, c.banks * (1 + k % 16), c.banks * (1 + n % 16))
+
+  private def withDims(frame: Seq[Int], dims: (Int, Int, Int)): Seq[Int] = {
+    import tpu.io.HostProtocol.Matmul._
+    def put(f: Seq[Int], off: Int, v: Int) = f.updated(off, v & 0xff).updated(off + 1, (v >> 8) & 0xff)
+    put(put(put(frame, MOffset, dims._1), KOffset, dims._2), NOffset, dims._3)
+  }
+
   it should "decode Python's MATMUL frames into the right instruction" in {
     test(new CommandDecoder(c, b)) { dut =>
       dut.io.instr.ready.poke(true.B)
       dut.io.tx.ready.poke(true.B)
-      val bytes = kind("FM").flatMap(l => hex(l(1)))
-      val expected = kind("FM").map { l =>
+      val frames = kind("FM").map { l =>
         val f = l.drop(2).map(_.toInt)
-        SeenInstr(f(0), f(1), f(2), f(3), f(4), f(5), f(6), f(7), f(8), f(9) == 1, f(10) == 1, f(11), false, 0)
+        val (m, k, n) = validDims(f(3), f(4), f(5))
+        val frame = withDims(hex(l(1)), (m, k, n))
+        (frame, SeenInstr(f(0), f(1), f(2), m, k, n, f(6), f(7), f(8), f(9) == 1, f(10) == 1, f(11), false, 0))
       }
+      val bytes = frames.flatMap(_._1)
+      val expected = frames.map(_._2)
       val seen = scala.collection.mutable.ArrayBuffer[SeenInstr]()
       var i = 0
       var cycles = 0

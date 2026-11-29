@@ -143,6 +143,17 @@ longer side to 32 pixels, then count the set pixels in each 4x4 block (0..16).
 | `tpu_driver` | `TpuDriver`: WRITE / READ / MATMUL / STATUS, whole products |
 | `digits` | the drawing MLPs (digits, shapes): model loading, `Mlp` on a `TpuDriver`, reference, drawing to input |
 
+## Host guarantees and hardware checks
+
+`Matmul::check` (`protocol`) rejects a MATMUL before it is sent if a field breaks
+the hardware's rules, and `TpuDriver::matmul` pads K and N so that products of
+any shape pass. The hardware no longer relies on this alone: the decoder
+rejects the sizes the sequencer cannot tile (`k` or `n` zero or not a multiple
+of banks, `m` outside 1..maxM) and sets the error flag, so a frame from any
+other sender cannot hang the board. We found that hang with formal
+verification and proved the fix for every byte stream:
+[docs/formal-verification.md](../docs/formal-verification.md).
+
 ## Reference vectors
 
 `src/test/resources/ref_vectors.txt` is checked by both `tests/test_ref_vectors.cpp`
@@ -160,3 +171,7 @@ FM hexframe aAddr bAddr cAddr m k n ldA ldB ldC requant relu shift
 FW hexframe addr data...                       WRITE frame (data as signed int8)
 FR hexframe addr count size                    READ frame
 ```
+
+The `FM` frames carry random sizes, which the decoder now rejects. Before sending
+them, `RefVectorsSpec` rewrites `m`, `k` and `n` into valid sizes derived from the
+random ones; every other field still checks the Python encoding.

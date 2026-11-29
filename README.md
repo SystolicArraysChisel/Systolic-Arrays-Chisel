@@ -55,6 +55,8 @@ Tools:
 
 - JDK 17 or newer and sbt 1.13, for the hardware generator and its simulation
   tests (sbt downloads Scala 2.13 and Chisel 3.6.1).
+- The Z3 SMT solver on `PATH`, for the formal proofs in `sbt test`
+  (`winget install Microsoft.Z3`, `brew install z3`, `apt install z3`).
 - Vivado (we use 2026.1), to build bitstreams and program the FPGA.
 - CMake 3.20 or newer and a C++20 compiler (we use MSYS2 MinGW g++ on Windows),
   for the host library, the command-line tools and their tests.
@@ -317,6 +319,15 @@ We check our design at several levels, from single blocks to the board:
   byte by byte, exactly like the real host (`src/test/scala/tpu/TpuSpec.scala`);
   `TpuSpec` covers the 4x4 in depth and `TpuConfigsSpec` runs a tiled product
   on the other buildable sizes.
+- Formal verification: bounded model checking with Z3 proves properties of the
+  control path for *every* input, not only the ones we simulate
+  (`src/test/scala/tpu/formal/`). The solver found that a MATMUL whose `k` or
+  `n` is zero or not a multiple of the array size hangs the Sequencer; only the
+  host prevented it. The decoder now rejects such frames, and two proofs
+  combine by assume-guarantee: the decoder guarantees valid sizes for any byte
+  stream on the UART, and with valid sizes the Sequencer keeps its handshakes,
+  issues every tile once and terminates. Approach, properties and limits:
+  [docs/formal-verification.md](docs/formal-verification.md).
 - Reference models: we wrote a bit-exact model of what one MATMUL computes, in
   Scala (`tpu.ref.RefModel`) and in C++ (`host/cpp/src/reference.cpp`). Both
   check the same shared vectors (`src/test/resources/ref_vectors.txt`), so they
@@ -365,15 +376,21 @@ every limit and which ones a parameter change can lift.
 | `host/` | C++ host library, `tpu_app`, tools and tests ([host/README.md](host/README.md)) |
 | `fpga/` | Vivado scripts and pin constraints |
 | `scripts/` | Python: model training, performance plot, PE heatmap |
-| `docs/` | [Architecture](docs/architecture.md), [running your own network](docs/extending.md), [board validation](docs/board-validation.md), [design decisions](docs/design-decisions.md), [making a release](docs/releasing.md) |
+| `docs/` | [Architecture](docs/architecture.md), [formal verification](docs/formal-verification.md), [running your own network](docs/extending.md), [board validation](docs/board-validation.md), [design decisions](docs/design-decisions.md), [making a release](docs/releasing.md) |
 
 ## Use of AI tools
 
-We used AI assistants (LLMs) in three ways:
+We used AI assistants (LLMs) in these ways:
 
-- To improve the wording of our documentation.
+- To write our documentation, above all the documents in [docs/](docs/), and to
+  improve its wording.
 - For early prototyping, to get a quick first draft of an idea, such as the
   first version of the host application for our MVP.
+- To speed up the implementation in the last phases, once we had defined the
+  architecture and it was under our control: mainly the neural-network
+  integration and the formal verification.
+- In the host code, the C++ backend is
+  ours, while the frontend (`tpu_app`, the Qt GUI) was implemented with AI.
 - To assist with coding and to teach us Chisel and C++. A team member checked
   every result: we reviewed the code, and our tests, the reference models and
   the board runs had to agree before anything was merged.

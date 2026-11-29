@@ -1,8 +1,8 @@
 verilog        generated/8x8/BoardTop.v
-WNS (ns)       0.360
-WHS (ns)       0.037
-LUT            3326 / 63400
+WNS (ns)       0.300
+WHS (ns)       0.035
+LUT            3343 / 63400
 FF             3879 / 126800
 BRAM (36 Kb)   16 / 135
 DSP            64 / 240
-power (W)      0.235
+power (W)      0.249

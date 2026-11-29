@@ -1,6 +1,6 @@
-Slack (MET) :             0.442ns  (required time - arrival time)
-  Source:                 c/core/acc/pipeRnd_rounded_0_reg[26]/C
-  Destination:            c/core/acc/pipeP_data_0_reg[5]/R
+Slack (MET) :             0.604ns  (required time - arrival time)
+  Source:                 c/core/acc/pipeRnd_rounded_1_reg[32]/C
+  Destination:            c/core/acc/pipeP_data_1_reg[20]/D
   Requirement:            10.000ns  (sys_clk_pin rise@10.000ns - sys_clk_pin rise@0.000ns)
-  Data Path Delay:        9.058ns  (logic 2.789ns (30.792%)  route 6.269ns (69.208%))
-Slack (MET) :             0.442ns  (required time - arrival time)
+  Data Path Delay:        9.334ns  (logic 2.742ns (29.377%)  route 6.592ns (70.623%))
+Slack (MET) :             0.656ns  (required time - arrival time)

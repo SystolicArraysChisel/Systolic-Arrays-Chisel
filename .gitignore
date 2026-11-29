@@ -25,6 +25,9 @@ test_run_dir/
 *.log
 *.str
 vivado*.backup.*
+clockInfo.txt
+bitstreams/
+bitstreams.zip
 
 # --- C++ host ---
 host/cpp/.cache/

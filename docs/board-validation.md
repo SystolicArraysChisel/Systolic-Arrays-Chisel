@@ -1,6 +1,6 @@
 # Board validation (2x2, 4x4, 8x8)
 
-Run on 2026-11-28 on a Nexys4 DDR. All three array configurations build at
+Run on 2026-11-29 on a Nexys4 DDR, with the bitstreams of the final release. All three array configurations build at
 100 MHz with timing met, pass every on-board test bit-exact against the
 reference model, and run the digits MLP at 96.4 % and the shapes MLP at 100 %
 accuracy.
@@ -20,9 +20,9 @@ RAMB18 warnings, no errors.
 
 | Config | WNS (ns) | WHS (ns) | LUT | FF | BRAM (36 Kb) | DSP | Power (W) |
 |---|---|---|---|---|---|---|---|
-| 2x2 | 0.315 | 0.046 | 1,220 (1.9 %) | 1,373 (1.1 %) | 7 | 4 | 0.118 |
-| 4x4 | 0.442 | 0.041 | 1,880 (3.0 %) | 2,029 (1.6 %) | 10 | 16 | 0.150 |
-| 8x8 | 0.360 | 0.037 | 3,326 (5.2 %) | 3,879 (3.1 %) | 16 | 64 | 0.235 |
+| 2x2 | 0.537 | 0.037 | 1,242 (2.0 %) | 1,373 (1.1 %) | 7 | 4 | 0.117 |
+| 4x4 | 0.604 | 0.061 | 1,903 (3.0 %) | 2,029 (1.6 %) | 10 | 16 | 0.149 |
+| 8x8 | 0.300 | 0.035 | 3,343 (5.3 %) | 3,879 (3.1 %) | 16 | 64 | 0.249 |
 
 One DSP per PE in every configuration: the multipliers map to DSP48 slices,
 not LUTs. The report excerpts are in [docs/data/](data/) (`vivado_<config>/`).
@@ -39,6 +39,13 @@ configurations (12/12).
 | ProductsMatchTheReferenceModel | 10 int8 products bit-exact: K/N tiling, padding, m = max_m, m > max_m split, requant, ReLU, extreme values, 32x32x32 | Pass | Pass | Pass |
 | FloatProductIsClose | 16x24 · 24x8 float product via quantization, max error < 5 % of peak | Pass | Pass | Pass |
 | TwoLayerChainMatchesReference | 8 → 16 → 8 layers chained on chip (`toInput`), bit-exact | Pass | Pass | Pass |
+
+We also checked by hand the decoder's rejection of MATMUL sizes the sequencer
+cannot tile ([formal verification](formal-verification.md)). We sent a raw
+MATMUL frame with `k = 3` over the serial port, bypassing the host's own check,
+then two STATUS requests. The first reported the error flag set and busy clear.
+The second reported both clear, so the frame was dropped, the TPU did not hang,
+and the link kept working. Pass on 2x2, 4x4 and 8x8.
 
 ## MATMUL throughput
 

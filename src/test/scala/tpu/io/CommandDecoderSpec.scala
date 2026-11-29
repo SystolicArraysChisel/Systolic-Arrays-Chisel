@@ -124,7 +124,15 @@ class CommandDecoderSpec extends AnyFlatSpec with ChiselScalatestTester {
       "READ size 2" -> read(0, 3, 2),
       "MATMUL shift 32" -> Matmul(shift = 32).bytes,
       "MATMUL leakShift without relu" -> Matmul(flags = 0x10).bytes,
-      "MATMUL flag bit 7" -> Matmul(flags = 0x80).bytes
+      "MATMUL flag bit 7" -> Matmul(flags = 0x80).bytes,
+      // Sizes the sequencer cannot tile (it would stay busy forever, see
+      // SequencerFormalSpec) or that do not fit in the accumulators.
+      "MATMUL k not a multiple of banks" -> Matmul(k = 3).bytes,
+      "MATMUL n not a multiple of banks" -> Matmul(n = 6).bytes,
+      "MATMUL k = 0" -> Matmul(k = 0).bytes,
+      "MATMUL n = 0" -> Matmul(n = 0).bytes,
+      "MATMUL m = 0" -> Matmul(m = 0).bytes,
+      "MATMUL m > maxM" -> Matmul(m = c.maxM + 1).bytes
     )
     for ((name, frame) <- invalid) withBench() { (dut, t) =>
       dut.io.error.expect(false.B)

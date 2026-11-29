@@ -29,5 +29,9 @@ jobs:
       - name: Set up sbt
         uses: sbt/setup-sbt@v1
 
+      # SMT solver for the formal tests
+      - name: Install Z3
+        run: sudo apt-get update && sudo apt-get install -y z3
+
       - name: Run the tests
         run: sbt test

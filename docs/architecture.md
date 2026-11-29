@@ -135,7 +135,10 @@ The exact layout is documented in
 | BIAS | 0x05 | addr, count, count int32 values | none |
 
 A MATMUL runs in the background: the host polls STATUS until busy is 0. An
-invalid frame sets the sticky error flag, which STATUS reports and clears.
+invalid frame sets the sticky error flag, which STATUS reports and clears. For
+MATMUL this includes `k` or `n` zero or not a multiple of the bank count, and
+`m` outside 1..maxM: the sequencer could not tile them
+([formal verification](formal-verification.md)).
 
 ## Verification
 
@@ -143,6 +146,7 @@ invalid frame sets the sticky error flag, which STATUS reports and clears.
 |---|---|---|
 | Unit | Each block in simulation (chiseltest) | `src/test/scala/tpu/` |
 | Full system | `TpuSpec` drives the UART like the real host | `src/test/scala/tpu/TpuSpec.scala` |
+| Formal | Bounded model checking (Z3) of the decoder and the sequencer, for every input | `src/test/scala/tpu/formal/`, [formal verification](formal-verification.md) |
 | Reference | Bit-exact Scala and C++ models, shared vectors | `tpu.ref.RefModel`, `host/cpp/src/reference.cpp` |
 | Host | Protocol, driver and models against a software TPU (`FakeTpu`) | `host/cpp/tests/` |
 | Board | Products, float product, chained layers, MLPs on the FPGA | `host/cpp/tests/test_board.cpp`, [board validation](board-validation.md) |
